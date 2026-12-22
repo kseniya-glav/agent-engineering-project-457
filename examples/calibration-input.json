@@ -1,0 +1,16 @@
+{
+  "rows": [
+    {
+      "human": "unsupported",
+      "predicted": "supported"
+    },
+    {
+      "human": "supported",
+      "predicted": "supported"
+    },
+    {
+      "human": "supported",
+      "predicted": "uncertain"
+    }
+  ]
+}

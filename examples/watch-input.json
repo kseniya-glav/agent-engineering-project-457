@@ -1,0 +1,18 @@
+{
+  "healthUrl": "http://127.0.0.1:8080/health",
+  "eventsPath": "/path/to/incident-lab/var/events.jsonl",
+  "requestsPath": "/path/to/incident-lab/var/requests.jsonl",
+  "runPath": "/path/to/agent/var/run.json",
+  "deploymentPath": "/path/to/agent/var/deployment.json",
+  "logs": {
+    "route": "/api/search",
+    "environment": "lab"
+  },
+  "config": {
+    "windowMinutes": 15,
+    "minSuccesses": 3
+  },
+  "github": {
+    "repository": "YOUR_LOGIN/incident-lab"
+  }
+}
