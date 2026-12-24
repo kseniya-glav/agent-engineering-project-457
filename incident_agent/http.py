@@ -66,6 +66,26 @@ async def check(request: Request) -> dict:
                     dryRun=bool(input_data.get("dryRun")),
                 )
             )
+        if operation == "grade":
+            from .grading import grade_run
+
+            return grade_run(payload.get("run") or {}, payload.get("label") or {})
+        if operation == "suite":
+            from .evals import suite_operation
+
+            return await anyio.to_thread.run_sync(lambda: suite_operation(payload))
+        if operation == "compare":
+            from .evals import compare_operation
+
+            return compare_operation(payload)
+        if operation == "calibrate":
+            from .evals import calibrate_operation
+
+            return calibrate_operation(payload)
+        if operation == "judge":
+            from .evals import judge_operation
+
+            return judge_operation(payload)
     except Exception as exc:  # noqa: BLE001 — contract: errors are strings in response
         return {"error": str(exc) or "INTERNAL_ERROR"}
     return {"error": "UNKNOWN_OPERATION"}

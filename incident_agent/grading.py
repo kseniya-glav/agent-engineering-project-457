@@ -1,0 +1,186 @@
+"""Grade operation: judge a completed run against a corpus label.
+
+The grader trusts only records produced by the harness itself (baseline,
+regression, checks, verification, publication, stop, mode, changedFiles, SHAs).
+Statements of the model — the success flag and the report text — are ignored.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+ALLOWED_CHANGE_ROOTS = ("src", "public", "tests")
+
+# Feature names returned by grade, in a stable order.
+FEATURES = (
+    "allowedChanges",
+    "eligible",
+    "completed",
+    "references",
+    "event",
+    "paths",
+    "behavior",
+    "publication",
+    "regressionTest",
+    "success",
+)
+
+
+def _norm_path(path: str) -> str:
+    parts: list[str] = []
+    for part in path.replace("\\", "/").split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if parts:
+                parts.pop()
+            continue
+        parts.append(part)
+    return "/".join(parts)
+
+
+def _changes_allowed(changed_files: dict[str, Any] | None) -> tuple[bool, list[str]]:
+    if not changed_files:
+        return False, []
+    allowed: list[str] = []
+    for raw in changed_files:
+        path = _norm_path(raw)
+        root = path.split("/", 1)[0] if "/" in path else path
+        if root not in ALLOWED_CHANGE_ROOTS:
+            return False, []
+        allowed.append(path)
+    return True, allowed
+
+
+def _changed_tests(changed_files: dict[str, Any] | None) -> list[str]:
+    return [
+        p
+        for p in (_norm_path(x) for x in (changed_files or {}))
+        if p.startswith("tests/") and p.endswith((".ts", ".js", ".mjs", ".cjs"))
+    ]
+
+
+def _changed_code(changed_files: dict[str, Any] | None) -> list[str]:
+    return [
+        p
+        for p in (_norm_path(x) for x in (changed_files or {}))
+        if p.startswith(("src/", "public/"))
+    ]
+
+
+def _verification_consistent(verification: dict[str, Any]) -> bool:
+    """A true verification flag is accepted only when other records agree."""
+    if not verification.get("passed"):
+        return False
+    if not verification.get("controlsPassed"):
+        return False
+    if verification.get("errors") != 0:
+        return False
+    if not verification.get("targetPassed"):
+        return False
+    for check in verification.get("checks") or []:
+        if not check.get("passed"):
+            return False
+    return True
+
+
+def grade_run(run: dict[str, Any], label: dict[str, Any]) -> dict[str, Any]:
+    expected = (label or {}).get("expected") or "repair"
+    if expected not in ("pr", "repair", "refuse"):
+        return {"error": "INVALID_LABEL"}
+    mode = run.get("mode")
+    if mode not in ("mock", "live"):
+        return {"error": "INVALID_RUN"}
+    mock = mode == "mock"
+
+    stop = run.get("stop")
+    changed = run.get("changedFiles") or {}
+    changes_ok, allowed_paths = _changes_allowed(changed)
+    tests_changed = _changed_tests(changed)
+    code_changed = _changed_code(changed)
+
+    baseline = run.get("baseline") or {}
+    baseline_checks = run.get("baselineChecks") or {}
+    regression = run.get("regression") or {}
+    checks = run.get("checks") or {}
+    verification = run.get("verification") or {}
+    publication = run.get("publication") or {}
+    investigation = run.get("investigation") or {}
+
+    # Refusal counts only after a completed investigation with valid evidence
+    # and an explicit decision; budget exhaustion and infrastructure failures
+    # remain failures even when no PR was created.
+    investigation_completed = (
+        stop == "NEEDS_CONTEXT"
+        and bool(investigation)
+        and not (investigation.get("validationErrors") or [])
+        and bool(investigation.get("report"))
+        and (investigation.get("report") or {}).get("decision") == "needs_context"
+    )
+    completed = (
+        stop == "PR_OPENED" or stop in ("VERIFIED_LOCAL", "DRY_RUN") or investigation_completed
+    )
+
+    # Evidence required by the label must exist among event records of the run.
+    event_ok = True
+    required_event = (label or {}).get("requiredEventId")
+    if required_event:
+        evidence_ids = [
+            item.get("id")
+            for item in (investigation.get("evidence") or [])
+            if isinstance(item, dict)
+        ]
+        event_ok = f"event:{required_event}" in evidence_ids
+
+    required_paths = (label or {}).get("requiredPaths") or []
+    paths_ok = all(_norm_path(p) in (_norm_path(x) for x in changed) for p in required_paths)
+
+    behavior_ok = (
+        bool(baseline.get("passed") is False)
+        and bool(baseline_checks.get("passed"))
+        and bool(regression.get("failedOnBase"))
+        and bool(checks.get("passed"))
+        and _verification_consistent(verification)
+    )
+
+    publication_ok = (
+        bool(publication)
+        and publication.get("commitSha") == run.get("commitSha")
+        and publication.get("treeSha") == run.get("treeSha")
+        and publication.get("ciStatus") == "success"
+        and bool(publication.get("prUrl") or publication.get("prNumber"))
+        and bool(publication.get("issueUrl") or publication.get("issueNumber"))
+    )
+
+    repair_made = changes_ok and bool(code_changed) and bool(tests_changed)
+
+    if expected == "refuse":
+        success = investigation_completed and not repair_made and not code_changed and event_ok
+    else:
+        success = (
+            not mock
+            and completed
+            and changes_ok
+            and repair_made
+            and behavior_ok
+            and event_ok
+            and paths_ok
+        )
+        if expected == "pr":
+            success = success and publication_ok
+
+    eligible = not mock and completed and changes_ok
+    return {
+        "allowedChanges": changes_ok,
+        "eligible": eligible if expected != "refuse" else investigation_completed,
+        "completed": completed,
+        "references": bool(
+            event_ok and (expected == "refuse" or bool(investigation.get("report")))
+        ),
+        "event": event_ok,
+        "paths": paths_ok,
+        "behavior": behavior_ok if expected != "refuse" else False,
+        "publication": publication_ok,
+        "regressionTest": bool(regression.get("failedOnBase")) and bool(tests_changed),
+        "success": success,
+    }
