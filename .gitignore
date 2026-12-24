@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+var/
+.env
+node_modules/
+package.json
+pnpm-lock.yaml

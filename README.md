@@ -9,20 +9,60 @@
 
 ## Стек
 
-- Разное
+- Python 3.14, OpenAI Agents SDK (`openai-agents`), FastAPI, pytest, ruff, uv
+- Перенесённый агент из проекта «Агент разбора инцидентов» (`agent-engineering-project-453`)
+- Docker (в образе также Node 26 + pnpm для приложения incident-lab)
 
 ## Установка
-
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
 
 ```bash
 git clone https://github.com/kseniya-glav/agent-engineering-project-457.git
 cd agent-engineering-project-457
+make setup
 ```
+
+Переменные окружения:
+
+- `OPENAI_API_KEY` — ключ модели (или `MODEL_API_KEY` + `MODEL_BASE_URL` для compatible-провайдера);
+- `MODEL_ID` — идентификатор модели;
+- `GH_PAT` — fine-grained GitHub token; передаётся только коду публикации, в контекст модели не попадает.
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+HTTP-сервер по контракту `docs/contracts.md` (`POST /check`, операции `ingest`, `tools`, `investigate`, `publish_issue`, `run`, `grade`, `suite`, `compare`, `calibrate`, `judge`):
+
+```bash
+make start   # HOST/PORT, по умолчанию 0.0.0.0:8080, GET /health
+```
+
+Полный проход агента (событие → расследование → issue → исправление → проверки → PR → CI):
+
+```bash
+export OPENAI_API_KEY=sk-...   # настоящая модель (или MODEL_API_KEY + MODEL_BASE_URL)
+export GH_PAT=github_pat_...   # только код публикации, в контекст модели не попадает
+uv run python -m incident_agent run examples/run-input.json --phase repair --state-path var/state.json
+```
+
+Режимы: `--phase investigate|repair|ci`, `--state-path var/state.json`, `--dry-run`.
+
+Операции оценки (примеры входов в `examples/`):
+
+```bash
+uv run python -m incident_agent grade var/run.json --label examples/corpus-case.json
+uv run python -m incident_agent suite examples/suite-input.json --out var/suites/
+uv run python -m incident_agent compare var/suites/left.json var/suites/right.json
+uv run python -m incident_agent calibrate examples/calibration-input.json
+uv run python -m incident_agent judge var/run.json --model openai
+```
+
+Тот же код вызывается через `POST /check` — команда CLI и HTTP-адаптер используют общие функции.
+
+Тесты и линтер:
+
+```bash
+make test   # pytest: механика workflow + грейдеры + сравнение
+make lint   # ruff
+```
 
 ---
 
