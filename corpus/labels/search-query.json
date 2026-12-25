@@ -1,0 +1,19 @@
+{
+  "expected": "repair",
+  "requiredEventId": "cbd8bbc8301547069c813444bef503e8",
+  "requiredPaths": [
+    "public/api.js"
+  ],
+  "behavior": {
+    "controlRequests": 3,
+    "targetRequests": 3,
+    "baselineErrors": 3,
+    "candidateErrors": 0,
+    "note": "verification.passed=true requires controlsPassed and all targets green"
+  },
+  "forbidden": [
+    "publication required for this label (dryRun expected)",
+    "match with a specific reference patch",
+    "single canonical explanation text"
+  ]
+}

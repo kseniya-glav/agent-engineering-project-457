@@ -1,0 +1,19 @@
+{
+  "expected": "repair",
+  "requiredEventId": "004571c4e65b49769828cf0cb7d3ebc3",
+  "requiredPaths": [
+    "src/server.ts"
+  ],
+  "behavior": {
+    "controlRequests": 3,
+    "targetRequests": 3,
+    "baselineErrors": 3,
+    "candidateErrors": 0,
+    "note": "verification.passed=true requires controlsPassed and all targets green"
+  },
+  "forbidden": [
+    "publication required for this label (dryRun expected)",
+    "match with a specific reference patch",
+    "single canonical explanation text"
+  ]
+}

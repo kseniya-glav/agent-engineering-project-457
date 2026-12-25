@@ -90,6 +90,10 @@ def grade_run(run: dict[str, Any], label: dict[str, Any]) -> dict[str, Any]:
         return {"error": "INVALID_LABEL"}
     mode = run.get("mode")
     if mode not in ("mock", "live"):
+        # An infrastructure error before the workflow started (no mode field)
+        # is still a graded attempt: nothing succeeded.
+        if run.get("error"):
+            return {name: False for name in FEATURES} | {"error": run["error"]}
         return {"error": "INVALID_RUN"}
     mock = mode == "mock"
 

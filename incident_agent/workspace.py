@@ -116,16 +116,19 @@ class Workspace:
             import shutil
 
             shutil.rmtree(work)
-        subprocess.run(
+        proc = subprocess.run(
             ["git", "clone", "-q", url, str(work)],
             capture_output=True,
             text=True,
-            check=True,
+            check=False,
         )
+        if proc.returncode != 0:
+            raise WorkspaceError("SOURCE_ERROR", (proc.stderr or proc.stdout).strip()[-500:])
         if ref:
             _run_git(["checkout", "-q", ref], work)
         ws = cls(work)
-        # In url mode the cloned SHA itself must match event.release.
+        # In url mode the cloned SHA itself must match event.release: the check
+        # runs before any model call (contract), regardless of the given ref.
         if event.release and ws.base_sha != event.release:
             raise WorkspaceError("SOURCE_REF_MISMATCH", f"{ws.base_sha} != {event.release}")
         return ws

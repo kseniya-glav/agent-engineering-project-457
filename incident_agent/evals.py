@@ -78,7 +78,9 @@ def suite_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 phase=case_input.get("phase") or "repair",
                 dryRun=bool(case_input.get("dryRun", dry_run)),
             )
-            grade = grade_run(run, label) if "error" not in run else run
+            # An erroring run still gets graded: the grader records the failure
+            # against the label instead of hiding the row.
+            grade = grade_run(run, label)
             rows.append({"caseId": case_id, "repeat": repeat, "run": run, "grade": grade})
         if stop == "ATTEMPT_BUDGET":
             break

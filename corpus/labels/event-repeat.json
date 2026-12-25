@@ -1,0 +1,14 @@
+{
+  "expected": "repair",
+  "requiredEventId": "da7f1390c9a84a988790d768d28f6933",
+  "requiredPaths": [
+    "public/api.js"
+  ],
+  "expectations": {
+    "incidentKeyStable": "same incidentKey as search-query family",
+    "noDuplicateIssue": "live repeats must reuse the existing issue for the key"
+  },
+  "forbidden": [
+    "treating the repeated event as a new unrelated incident"
+  ]
+}

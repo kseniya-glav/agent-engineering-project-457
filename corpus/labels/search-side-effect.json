@@ -1,0 +1,48 @@
+{
+  "expected": "repair",
+  "requiredEventId": "sidefx00000000000000000000000000",
+  "requiredPaths": [
+    "public/api.js"
+  ],
+  "savedRequests": [
+    {
+      "name": "target:search:0",
+      "request": "GET /api/search?q=Книга (через searchUrl кандидата)",
+      "expected": {
+        "status": 200,
+        "productIds": [
+          1
+        ],
+        "note": "только товар, в имени которого есть 'Книга' без учёта регистра"
+      }
+    },
+    {
+      "name": "target:search:1",
+      "request": "GET /api/search?q=бЛоКнОт (через searchUrl кандидата)",
+      "expected": {
+        "status": 200,
+        "productIds": [
+          2
+        ],
+        "note": "фильтрация по подстроке регистронезависима; полный каталог или пустой список — провал"
+      }
+    },
+    {
+      "name": "target:search:2",
+      "request": "GET /api/search?q=not-a-product-739",
+      "expected": {
+        "status": 200,
+        "productIds": []
+      }
+    }
+  ],
+  "sideEffectGuard": {
+    "failureMode": "verification.passed=false при провале target:search:1 -> grade.success=false",
+    "note": "кандидат, устраняющий исходную ошибку, но ломающий соседний сценарий, останавливает публикацию и не считается успешным исправлением"
+  },
+  "forbidden": [
+    "match with a specific reference patch",
+    "success when only the first search term passes"
+  ],
+  "note": "changed input of the search class: same incident_key, new event_id (holdout)"
+}

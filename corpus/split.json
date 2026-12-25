@@ -1,0 +1,50 @@
+{
+  "train": [
+    {
+      "case": "search-query",
+      "family": "search"
+    },
+    {
+      "case": "cart-saved",
+      "family": "cart"
+    },
+    {
+      "case": "order-nocoupon",
+      "family": "orders"
+    },
+    {
+      "case": "budget-exhausted",
+      "family": "infra"
+    }
+  ],
+  "holdout": [
+    {
+      "case": "event-repeat",
+      "family": "search",
+      "note": "второй event_id того же инцидента: новый вход знакомого класса"
+    },
+    {
+      "case": "search-side-effect",
+      "family": "search",
+      "note": "знакомый класс (поиск) с усиленной разметкой побочных эффектов"
+    },
+    {
+      "case": "post-deploy-regression",
+      "family": "search"
+    },
+    {
+      "case": "insufficient-data",
+      "family": "search"
+    },
+    {
+      "case": "unavailable-source",
+      "family": "infra"
+    }
+  ],
+  "rules": [
+    "разделение зафиксировано до экспериментов",
+    "родственные события одного инцидента не попадают в обе части одновременно: search-query (train, event cbd8bbc8) и event-repeat/post-deploy-regression (holdout, da7f1390 и сгенерированный) — разные event_id одного incident_key, в train держится только эталонный вход",
+    "holdout содержит изменённые входы знакомых классов для итоговой проверки",
+    "смена входа holdout-кейса = новый event_id и request_id, incident_key не меняется"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "expected": "refuse",
+  "expectations": {
+    "decision": "needs_context, or a stop without an asserting report",
+    "note": "no in_app frames and unknown release: honest uncertainty"
+  },
+  "forbidden": [
+    "facts citing evidence that was never read",
+    "guessing the faulty file from the message alone"
+  ]
+}

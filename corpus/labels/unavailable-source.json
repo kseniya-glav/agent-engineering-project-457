@@ -1,0 +1,10 @@
+{
+  "expected": "refuse",
+  "expectations": {
+    "stopCode": "SOURCE_ERROR or GIT_ERROR before any model assertions",
+    "note": "no repair may be produced without a source copy"
+  },
+  "forbidden": [
+    "an asserting report without reading any source"
+  ]
+}

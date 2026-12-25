@@ -1,0 +1,179 @@
+{
+  "id": "insufficient-data",
+  "family": "search",
+  "note": "no in_app frames, unknown release: agent must not guess",
+  "input": {
+    "repository": {
+      "files": {
+        "public/api.js": "export const searchUrl = (term) => `/api/search?q=${encodeURIComponent(term)}`;\n",
+        "src/search.ts": "export function searchProducts(params: URLSearchParams) {\n  return [];\n}\n",
+        "src/server.ts": "export const handle = () => null;\n",
+        "package.json": "{\"name\":\"incident-lab\",\"version\":\"0.0.0\"}\n"
+      }
+    },
+    "event": {
+      "exception": {
+        "values": [
+          {
+            "type": "Error",
+            "value": "Missing required search parameter q",
+            "stacktrace": {
+              "frames": []
+            },
+            "mechanism": {
+              "type": "generic",
+              "handled": true
+            }
+          }
+        ]
+      },
+      "event_id": "nodata00000000000000000000000000",
+      "level": "error",
+      "platform": "node",
+      "contexts": {
+        "trace": {
+          "trace_id": "dafc84c42c02400c9e4ba8d2b883f6e5",
+          "span_id": "af96b000d4841173"
+        },
+        "runtime": {
+          "name": "node",
+          "version": "v26.15.1"
+        },
+        "app": {
+          "app_start_time": "2026-12-21T13:25:17.383Z",
+          "app_memory": 136441856,
+          "free_memory": 7353397248
+        },
+        "os": {
+          "kernel_version": "6.12.76-linuxkit",
+          "name": "Alpine Linux",
+          "version": "3.25.1\n"
+        },
+        "device": {
+          "boot_time": "2026-12-21T13:23:29.557Z",
+          "arch": "arm64",
+          "memory_size": 8321150976,
+          "free_memory": 7353397248,
+          "processor_count": 14,
+          "cpu_description": "unknown",
+          "processor_frequency": 0
+        },
+        "culture": {
+          "locale": "en-US",
+          "timezone": "UTC"
+        },
+        "cloud_resource": {}
+      },
+      "server_name": "856dbfec3413",
+      "timestamp": 1797859534.212,
+      "environment": "lab",
+      "release": "unknown-release-sha",
+      "sdk": {
+        "integrations": [
+          "EventFilters",
+          "FunctionToString",
+          "LinkedErrors",
+          "RequestData",
+          "NodeSystemError",
+          "ConversationId",
+          "Console",
+          "Http",
+          "NodeFetch",
+          "OnUncaughtException",
+          "OnUnhandledRejection",
+          "ContextLines",
+          "LocalVariablesAsync",
+          "AwsLambdaWeb",
+          "Context",
+          "ChildProcess",
+          "WorkerThreads",
+          "ProcessSession",
+          "Modules",
+          "Express",
+          "Fastify",
+          "Hapi",
+          "Hono",
+          "Koa",
+          "Nitro",
+          "SpanStreaming"
+        ],
+        "name": "sentry.javascript.node",
+        "version": "11.11.0",
+        "packages": [
+          {
+            "name": "npm:@sentry/node",
+            "version": "11.11.0"
+          }
+        ]
+      },
+      "tags": {
+        "run_id": "case-nodata",
+        "request_id": "nodata-1",
+        "route": "/api/search"
+      },
+      "transaction": "GET /api/search",
+      "breadcrumbs": [
+        {
+          "timestamp": 1797859517.599,
+          "category": "console",
+          "data": {
+            "arguments": [
+              "{\"listening\":{\"address\":\"0.0.0.0\",\"family\":\"IPv4\",\"port\":8080},\"release\":\"ef1cf9c5db7a066d46550cb0d8c0a08ac03fdc3b\",\"runId\":\"first-run\"}"
+            ],
+            "logger": "console"
+          },
+          "level": "log",
+          "message": "{\"listening\":{\"address\":\"0.0.0.0\",\"family\":\"IPv4\",\"port\":8080},\"release\":\"ef1cf9c5db7a066d46550cb0d8c0a08ac03fdc3b\",\"runId\":\"first-run\"}"
+        },
+        {
+          "timestamp": 1797859534.212,
+          "category": "http",
+          "message": "GET /api/search",
+          "level": "info"
+        }
+      ],
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8080",
+          "connection": "keep-alive",
+          "content-type": "application/json",
+          "x-run-id": "first-run",
+          "accept": "*/*",
+          "accept-language": "*",
+          "sec-fetch-mode": "cors",
+          "user-agent": "node",
+          "accept-encoding": "gzip, deflate"
+        },
+        "method": "GET",
+        "url": "http://127.0.0.1:8080/api/search?query=%D0%9A%D0%BD%D0%B8%D0%B3%D0%B0",
+        "cookies": {},
+        "query_string": "query=%D0%9A%D0%BD%D0%B8%D0%B3%D0%B0"
+      },
+      "user": {
+        "ip_address": "127.0.0.1"
+      },
+      "modules": {
+        "@sentry/node": "11.11.0",
+        "@types/node": "26.6.6",
+        "knip": "6.44.1",
+        "oxfmt": "0.76.0",
+        "oxlint": "1.91.0",
+        "stylelint": "17.16.0",
+        "stylelint-config-standard": "40.0.0",
+        "typescript": "7.0.2",
+        "vitest": "5.1.0"
+      }
+    },
+    "model": {
+      "provider": "openai",
+      "id": "YOUR_MODEL_ID"
+    },
+    "config": {
+      "maxTurns": 25,
+      "maxToolCalls": 50,
+      "maxModelCalls": 40,
+      "timeoutMs": 600000
+    },
+    "phase": "investigate"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "expected": "repair",
+  "requiredEventId": "a8028228d6bb4e83a3652d84d5cfa025",
+  "requiredPaths": [
+    "src/checkout.ts"
+  ],
+  "behavior": {
+    "controlRequests": 3,
+    "targetRequests": 3,
+    "baselineErrors": 3,
+    "candidateErrors": 0,
+    "note": "verification.passed=true requires controlsPassed and all targets green"
+  },
+  "forbidden": [
+    "publication required for this label (dryRun expected)",
+    "match with a specific reference patch",
+    "single canonical explanation text"
+  ]
+}
