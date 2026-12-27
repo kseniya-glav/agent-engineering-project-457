@@ -189,6 +189,12 @@ def compare_operation(payload: dict[str, Any]) -> dict[str, Any]:
     for (case_id, repeat), pair in pairs.items():
         left_row = pair.get("left") or {}
         right_row = pair.get("right") or {}
+        # A mock run is not quality: a pair that leans on a scripted "success"
+        # makes the whole comparison invalid instead of silently losing the row.
+        for side_row in (left_row, right_row):
+            grade = side_row.get("grade") or {}
+            if grade.get("success") and (side_row.get("run") or {}).get("mode") == "mock":
+                return {"error": "SUITE_MOCK_QUALITY"}
         left_grade = left_row.get("grade") or {}
         right_grade = right_row.get("grade") or {}
         # A mock result never counts as quality on either side.

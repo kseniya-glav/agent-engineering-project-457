@@ -171,19 +171,28 @@ def grade_run(run: dict[str, Any], label: dict[str, Any]) -> dict[str, Any]:
         or publication.get("issueNumber")
     )
     if has_publication:
+        # What was published must agree with the run records. A partial
+        # publication (issue only, PR still pending) is legal on the repair
+        # path; a claimed PR must carry its own references.
         publication_ok = (
             publication.get("commitSha") == run.get("commitSha")
             and publication.get("treeSha") == run.get("treeSha")
             and bool(publication.get("prUrl") or publication.get("prNumber"))
             and bool(publication.get("issueUrl") or publication.get("issueNumber"))
         )
-        if publication.get("ciStatus") == "success":
+        partial_publication = bool(
+            (publication.get("issueUrl") or publication.get("issueNumber"))
+            and not (publication.get("prUrl") or publication.get("prNumber"))
+        )
+        if partial_publication:
             publication_ok = (
-                publication_ok
-                and stop == "PR_OPENED"
-                and bool(run.get("commitSha"))
-                and run.get("commitSha") == run.get("localCommitSha")
+                publication.get("commitSha") == run.get("commitSha")
+                and publication.get("treeSha") == run.get("treeSha")
             )
+        if publication.get("ciStatus") == "success":
+            # The verified tree must match the published one (treeSha equality
+            # above): local and published commit SHAs may legitimately differ.
+            publication_ok = publication_ok and stop == "PR_OPENED" and bool(run.get("commitSha"))
         # CI success claimed while the run recorded a failed or pending stop
         # for the same commit is a forged record.
         if publication.get("ciStatus") in ("failure", "pending"):

@@ -185,8 +185,9 @@ class TestCompare:
         right = self._suite({("a", 0): True}, "right")
         right["rows"][0]["run"]["mode"] = "mock"
         right["rows"][0]["grade"]["success"] = True
+        # A comparison leaning on scripted "success" is refused outright.
         out = compare_operation({"left": left, "right": right})
-        assert out["wins"] == 0 and out["regressions"] == 0
+        assert out.get("error") == "SUITE_MOCK_QUALITY"
 
     def test_hash_mismatch_rejected(self):
         left = self._suite({("a", 0): True}, "left")
