@@ -358,3 +358,173 @@ class TestSuite:
         assert out["stop"] == "ATTEMPT_BUDGET"
         assert len(out["rows"]) == 1
         assert out["checkpoint"]["rows"] == out["rows"]
+
+    def test_suite_records_versions_duration_and_app_sha(self, tmp_path):
+        from pathlib import Path
+
+        from incident_agent.evals import suite_operation
+        from incident_agent.models import incident_key
+        from tests.test_investigation import EVENT
+        from tests.test_workflow_outcomes import _prepare_app, _source_id
+
+        app = _prepare_app(Path(tmp_path))
+        report = {
+            "incidentKey": incident_key(EVENT),
+            "title": "Need more context",
+            "facts": [
+                {"claim": "error at search", "refs": [f"event:{EVENT.event_id}"]},
+                {"claim": "search file read", "refs": [_source_id(app / "src" / "search.ts")]},
+            ],
+            "hypotheses": [{"claim": "h", "refs": [f"event:{EVENT.event_id}"], "check": "c"}],
+            "questions": ["q?"],
+            "action": "ask author",
+            "decision": "needs_context",
+        }
+        replies = [
+            {"calls": [{"name": "read_event", "arguments": {}}]},
+            {"calls": [{"name": "read_file", "arguments": {"path": "src/search.ts"}}]},
+            {"report": report},
+        ]
+        payload = {
+            "cases": [
+                {
+                    "id": "search-one",
+                    "input": {
+                        "repository": {"url": str(app)},
+                        "event": EVENT.model_dump(),
+                        "phase": "investigate",
+                    },
+                    "label": {"expected": "refuse"},
+                }
+            ],
+            "repeats": 1,
+            "dryRun": True,
+            "model": {"provider": "scripted", "replies": replies},
+        }
+        out = suite_operation(payload)
+        row = out["rows"][0]
+        assert row["durationMs"] >= 0
+        assert row["appSha"] == row["run"]["baseSha"]
+        assert len(out["toolsHash"]) == 64
+        # Trajectory and unknown tokens are preserved inside the run record.
+        investigation = row["run"]["investigation"]
+        assert investigation["trace"]
+        assert investigation["inputTokens"] is None
+        assert investigation["outputTokens"] is None
+
+    def test_repeats_start_from_fresh_state(self, tmp_path):
+        """Repeat 1 must not see the files or workspace of repeat 0."""
+        from pathlib import Path
+
+        from incident_agent.evals import suite_operation
+        from incident_agent.models import incident_key
+        from tests.test_investigation import EVENT
+        from tests.test_workflow_outcomes import _prepare_app, _source_id
+
+        app = _prepare_app(Path(tmp_path))
+        report = {
+            "incidentKey": incident_key(EVENT),
+            "title": "Need more context",
+            "facts": [
+                {"claim": "error at search", "refs": [f"event:{EVENT.event_id}"]},
+                {"claim": "search file read", "refs": [_source_id(app / "src" / "search.ts")]},
+            ],
+            "hypotheses": [{"claim": "h", "refs": [f"event:{EVENT.event_id}"], "check": "c"}],
+            "questions": ["q?"],
+            "action": "ask author",
+            "decision": "needs_context",
+        }
+        # Repeat 0 leaves a marker file in the workspace; repeat 1 must not
+        # observe it: its baseSha equals the untouched source SHA and no trace
+        # entry shows the marker.
+        replies = [
+            {"calls": [{"name": "read_event", "arguments": {}}]},
+            {"calls": [{"name": "read_file", "arguments": {"path": "src/search.ts"}}]},
+            {
+                "calls": [
+                    {"name": "write_file", "arguments": {"path": "src/marker.ts", "content": "x"}}
+                ]
+            },
+            {"report": report},
+        ]
+        payload = {
+            "cases": [
+                {
+                    "id": "search-one",
+                    "input": {
+                        "repository": {"url": str(app)},
+                        "event": EVENT.model_dump(),
+                        "phase": "investigate",
+                    },
+                    "label": {"expected": "refuse"},
+                }
+            ],
+            "repeats": 2,
+            "dryRun": True,
+            "model": {"provider": "scripted", "replies": replies},
+        }
+        out = suite_operation(payload)
+        assert len(out["rows"]) == 2
+        base_sha = out["rows"][0]["run"]["baseSha"]
+        assert base_sha == out["rows"][1]["run"]["baseSha"]
+        # The marker written during repeat 0 exists nowhere in repeat 1: no
+        # successful write_file of the marker, and the clone is recreated.
+        second_investigation = out["rows"][1]["run"]["investigation"]
+        marker_writes = [
+            item
+            for item in second_investigation["trace"]
+            if item.get("name") == "write_file"
+            and "marker" in str(item.get("args"))
+            and (item.get("result") or {}).get("ok")
+        ]
+        assert not marker_writes
+        marker = Path("var/app-clone/src/marker.ts")
+        assert not marker.exists()
+
+    def test_timeout_budget_marks_overrunning_attempt(self, tmp_path):
+        from pathlib import Path
+
+        from incident_agent.evals import suite_operation
+        from incident_agent.models import incident_key
+        from tests.test_investigation import EVENT
+        from tests.test_workflow_outcomes import _prepare_app, _source_id
+
+        app = _prepare_app(Path(tmp_path))
+        report = {
+            "incidentKey": incident_key(EVENT),
+            "title": "Need more context",
+            "facts": [
+                {"claim": "error at search", "refs": [f"event:{EVENT.event_id}"]},
+                {"claim": "search file read", "refs": [_source_id(app / "src" / "search.ts")]},
+            ],
+            "hypotheses": [{"claim": "h", "refs": [f"event:{EVENT.event_id}"], "check": "c"}],
+            "questions": ["q?"],
+            "action": "ask author",
+            "decision": "needs_context",
+        }
+        replies = [
+            {"calls": [{"name": "read_event", "arguments": {}}]},
+            {"calls": [{"name": "read_file", "arguments": {"path": "src/search.ts"}}]},
+            {"report": report},
+        ]
+        payload = {
+            "cases": [
+                {
+                    "id": "search-one",
+                    "input": {
+                        "repository": {"url": str(app)},
+                        "event": EVENT.model_dump(),
+                        "phase": "investigate",
+                        "config": {"timeoutMs": 1},
+                    },
+                    "label": {"expected": "refuse"},
+                }
+            ],
+            "repeats": 1,
+            "dryRun": True,
+            "model": {"provider": "scripted", "replies": replies},
+        }
+        out = suite_operation(payload)
+        assert out["rows"][0]["run"]["stop"] == "TIME_BUDGET"
+        # The overrun attempt is still graded and stays in the denominator.
+        assert out["rows"][0]["grade"]["success"] is False

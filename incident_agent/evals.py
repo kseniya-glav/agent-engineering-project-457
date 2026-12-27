@@ -10,6 +10,7 @@ import asyncio
 import hashlib
 import json
 import random
+import time
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,17 @@ def _grade_hash() -> str:
 
     source = Path(grading.__file__).read_text(encoding="utf-8")
     return canonical_hash({"version": GRADER_VERSION, "source": source})
+
+
+def _tools_hash() -> str:
+    """Version of the agent's tool layer: tool definitions + budgets executor."""
+    from . import agent, toolops
+
+    sources = {
+        "agent": Path(agent.__file__).read_text(encoding="utf-8"),
+        "toolops": Path(toolops.__file__).read_text(encoding="utf-8"),
+    }
+    return canonical_hash(sources)
 
 
 def suite_operation(payload: dict[str, Any]) -> dict[str, Any]:
@@ -53,6 +65,7 @@ def suite_operation(payload: dict[str, Any]) -> dict[str, Any]:
         "corpusHash": canonical_hash([case.get("input") for case in cases]),
         "labelsHash": canonical_hash(labels),
         "graderHash": _grade_hash(),
+        "toolsHash": _tools_hash(),
     }
 
     rows: list[dict[str, Any]] = []
@@ -67,6 +80,7 @@ def suite_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 stop = "ATTEMPT_BUDGET"
                 break
             attempts += 1
+            started = time.monotonic()
             run = run_workflow(
                 repository=Repository.model_validate(case_input["repository"]),
                 event=SdkEvent.model_validate(case_input["event"]),
@@ -78,10 +92,26 @@ def suite_operation(payload: dict[str, Any]) -> dict[str, Any]:
                 phase=case_input.get("phase") or "repair",
                 dryRun=bool(case_input.get("dryRun", dry_run)),
             )
+            duration_ms = int((time.monotonic() - started) * 1000)
+            # A per-attempt wall-clock budget: an overrunning attempt is marked
+            # with TIME_BUDGET and graded as a failure instead of hanging the
+            # whole suite.
+            timeout_ms = int((case_input.get("config") or config).get("timeoutMs") or 0)
+            if timeout_ms and duration_ms > timeout_ms:
+                run["stop"] = "TIME_BUDGET"
             # An erroring run still gets graded: the grader records the failure
             # against the label instead of hiding the row.
             grade = grade_run(run, label)
-            rows.append({"caseId": case_id, "repeat": repeat, "run": run, "grade": grade})
+            rows.append(
+                {
+                    "caseId": case_id,
+                    "repeat": repeat,
+                    "durationMs": duration_ms,
+                    "appSha": run.get("baseSha"),
+                    "run": run,
+                    "grade": grade,
+                }
+            )
         if stop == "ATTEMPT_BUDGET":
             break
 
@@ -174,12 +204,16 @@ def compare_operation(payload: dict[str, Any]) -> dict[str, Any]:
             "leftSuccess": bool(left_success),
             "rightSuccess": bool(right_success),
             "left": {
-                "durationMs": (left_row.get("run") or {}).get("durationMs"),
+                "durationMs": left_row.get(
+                    "durationMs", (left_row.get("run") or {}).get("durationMs")
+                ),
                 "inputTokens": (left_row.get("run") or {}).get("inputTokens"),
                 "outputTokens": (left_row.get("run") or {}).get("outputTokens"),
             },
             "right": {
-                "durationMs": (right_row.get("run") or {}).get("durationMs"),
+                "durationMs": right_row.get(
+                    "durationMs", (right_row.get("run") or {}).get("durationMs")
+                ),
                 "inputTokens": (right_row.get("run") or {}).get("inputTokens"),
                 "outputTokens": (right_row.get("run") or {}).get("outputTokens"),
             },
