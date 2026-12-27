@@ -52,6 +52,21 @@ def resolve_model(model_config: ModelConfig):
     return cls(model=model_config.id or "gpt-4o-mini", openai_client=client)
 
 
+def _make_stage_model(model_config: ModelConfig, shared: dict[str, Any]):
+    """Model for one workflow stage.
+
+    A scripted model is a shared replay: one instance per workflow so the
+    repair stage continues after the investigation's replies. A live client
+    must be re-created per asyncio.run: its httpx client is bound to the
+    closed loop otherwise.
+    """
+    if model_config.provider == "scripted":
+        if "scripted" not in shared:
+            shared["scripted"] = resolve_model(model_config)
+        return shared["scripted"]
+    return resolve_model(model_config)
+
+
 def _github_headers() -> dict[str, str]:
     headers = {"Accept": "application/vnd.github+json"}
     token = os.environ.get("GH_PAT", "")
@@ -189,9 +204,11 @@ def run_workflow(
             return {"error": "STATE_INPUT_MISMATCH"}
 
     try:
-        model_instance = resolve_model(model)
+        stage_models: dict[str, Any] = {}
         investigation = asyncio.run(
-            run_investigation(event, str(workspace.root), cfg, model_instance)
+            run_investigation(
+                event, str(workspace.root), cfg, _make_stage_model(model, stage_models)
+            )
         )
     except Exception as exc:  # noqa: BLE001
         return {"error": "INVESTIGATION_FAILED", "detail": str(exc)}
@@ -312,7 +329,7 @@ def run_workflow(
                     event,
                     str(workspace.root),
                     cfg,
-                    model_instance,
+                    _make_stage_model(model, stage_models),
                     writable=True,
                     initial_message=feedback,
                     known_evidence=known,

@@ -29,6 +29,20 @@ make setup
 
 ## Использование
 
+### 1. Приложение и воспроизведение ошибки
+
+Приложение — incident-lab (Node 26 + pnpm). Шаблон: https://github.com/hexlet-components/incident-lab
+
+```bash
+git clone https://github.com/hexlet-components/incident-lab.git && cd incident-lab
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm start          # порт 8080, release = SHA коммита ef1cf9c5 (baseSha корпуса)
+# ошибка: curl "http://127.0.0.1:8080/api/search?query=Книга" → 500
+# (клиент шлёт ?query=, сервер читает q: src/search.ts:5)
+```
+
+### 2. Запуск агента
+
 HTTP-сервер по контракту `docs/contracts.md` (`POST /check`, операции `ingest`, `tools`, `investigate`, `publish_issue`, `run`, `grade`, `suite`, `compare`, `calibrate`, `judge`):
 
 ```bash
@@ -44,16 +58,24 @@ uv run python -m incident_agent run examples/run-input.json --phase repair --sta
 ```
 
 Режимы: `--phase investigate|repair|ci`, `--state-path var/state.json`, `--dry-run`.
+Совместимый провайдер (LiteLLM-шлюз): `MODEL_API_KEY`, `MODEL_BASE_URL`, `MODEL_API=chat_completions`, опционально `MODEL_TLS_INSECURE=1` (корпоративный CA с некритичным Basic Constraints).
 
-Операции оценки (примеры входов в `examples/`):
+### 3. Эвалы
+
+Операции оценки (примеры входов в `examples/`, корпус в `corpus/`):
 
 ```bash
+# сборка suite из корпуса (разметка остаётся в corpus/labels, агенту не видна)
+uv run python corpus/tools/build_suite.py corpus search-query cart-saved order-nocoupon > var/suite.json
+
 uv run python -m incident_agent grade var/run.json --label examples/corpus-case.json
-uv run python -m incident_agent suite examples/suite-input.json --out var/suites/
+uv run python -m incident_agent suite var/suite.json --out var/suites/   # dryRun по умолчанию
 uv run python -m incident_agent compare var/suites/left.json var/suites/right.json
 uv run python -m incident_agent calibrate examples/calibration-input.json
-uv run python -m incident_agent judge var/run.json --model openai
+uv run python -m incident_agent judge var/run.json --model compatible --model-id GLM
 ```
+
+`suite` изолирует попытки (чистая git-копия и база на каждый повтор), пишет checkpoint после каждой попытки, останавливается по `maxAttempts`/`timeoutMs`. `compare` требует совпадения corpus/labels/grader-хэшей и полных пар (caseId, repeat); mock-прогоны в качество не входят.
 
 Тот же код вызывается через `POST /check` — команда CLI и HTTP-адаптер используют общие функции.
 
