@@ -102,7 +102,24 @@ class Workspace:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
         _run_git(["add", "-A"], work)
-        _run_git(["commit", "-qm", "baseline"], work)
+        # The baseline SHA must be content-deterministic: repeats start from a
+        # clean copy and the same file set, so a time-stamped commit would give
+        # a different baseSha per attempt (clean-base contract).
+        env = {
+            **os.environ,
+            "GIT_AUTHOR_DATE": "2026-01-01T00:00:00 +0000",
+            "GIT_COMMITTER_DATE": "2026-01-01T00:00:00 +0000",
+        }
+        proc = subprocess.run(
+            ["git", "commit", "-qm", "baseline"],
+            cwd=work,
+            capture_output=True,
+            text=True,
+            check=False,
+            env=env,
+        )
+        if proc.returncode != 0:
+            raise WorkspaceError("GIT_ERROR", (proc.stderr or proc.stdout).strip()[-500:])
         ws = cls(work)
         # In files mode `ref` denotes the source revision set and must match
         # event.release; the freshly created base SHA is unrelated to either.
@@ -182,6 +199,17 @@ class Workspace:
             if target.is_file():
                 result[path] = target.read_text(encoding="utf-8")
         return result
+
+    def diff_from_original(self) -> str:
+        """Unified diff against the original revision, including committed work."""
+        proc = subprocess.run(
+            ["git", "diff", self.original_sha, "--"],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return proc.stdout
 
     def commit_candidate(self, message: str, paths: list[str]) -> str:
         """Commit candidate changes so later src/public restores keep the patch."""

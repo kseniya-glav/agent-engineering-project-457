@@ -341,6 +341,10 @@ def run_workflow(
         repair_attempts.append(repair)
 
         changed = workspace.changed_from_original()
+        # Contract: the run carries changedFiles (path -> content) and the
+        # patch; the grader and tests read them from the saved run.
+        result["changedFiles"] = changed
+        result["patch"] = workspace.diff_from_original()
         new_tests = [
             p
             for p in changed

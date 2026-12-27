@@ -234,7 +234,7 @@ def compare_operation(payload: dict[str, Any]) -> dict[str, Any]:
     interval = _bootstrap_interval(case_wins, case_regs, case_list, seed)
     return {
         "count": count,
-        "cases": sorted(set(case_list)),
+        "cases": len(set(case_list)),
         "wins": wins,
         "regressions": regressions,
         "delta": round(delta, 4),
