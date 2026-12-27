@@ -378,5 +378,12 @@
       "maxModelCalls": 5,
       "timeoutMs": 600000
     }
+  },
+  "load": {
+    "commands": [],
+    "routes": [
+      "/api/search"
+    ],
+    "note": "нагрузка не используется: модель подставная (scripted-цикл)"
   }
 }

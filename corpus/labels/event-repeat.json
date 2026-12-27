@@ -9,6 +9,8 @@
     "noDuplicateIssue": "live repeats must reuse the existing issue for the key"
   },
   "forbidden": [
-    "treating the repeated event as a new unrelated incident"
+    "publication required for this label (dryRun expected)",
+    "treating the repeated event as a new unrelated incident",
+    "match with a specific reference patch"
   ]
 }

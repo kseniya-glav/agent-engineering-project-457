@@ -175,5 +175,12 @@
       "timeoutMs": 600000
     },
     "phase": "investigate"
+  },
+  "load": {
+    "commands": [],
+    "routes": [
+      "/api/search"
+    ],
+    "note": "нагрузка не используется: событие синтетическое (без кадров стека)"
   }
 }

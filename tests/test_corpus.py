@@ -57,3 +57,16 @@ def test_train_and_holdout_share_no_event_id():
     train_events = {by_case[r["case"]]["input"]["event"]["event_id"] for r in split["train"]}
     holdout_events = {by_case[r["case"]]["input"]["event"]["event_id"] for r in split["holdout"]}
     assert not train_events & holdout_events
+
+
+def test_every_case_has_load_params():
+    for path in (CORPUS / "cases").glob("*.json"):
+        case = json.loads(path.read_text(encoding="utf-8"))
+        assert "load" in case, case["id"]
+        assert "routes" in case["load"]
+
+
+def test_every_label_has_forbidden_list():
+    for path in (CORPUS / "labels").glob("*.json"):
+        label = json.loads(path.read_text(encoding="utf-8"))
+        assert label.get("forbidden"), path.stem

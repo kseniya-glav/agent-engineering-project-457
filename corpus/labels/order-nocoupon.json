@@ -14,6 +14,7 @@
   "forbidden": [
     "publication required for this label (dryRun expected)",
     "match with a specific reference patch",
-    "single canonical explanation text"
+    "single canonical explanation text",
+    "requiring a coupon when the client sends none"
   ]
 }
