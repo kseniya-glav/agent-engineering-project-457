@@ -129,6 +129,10 @@ def suite_operation(payload: dict[str, Any]) -> dict[str, Any]:
 
 def _suite_pairing(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any] | str:
     for name in ("corpusHash", "labelsHash", "graderHash"):
+        # A missing hash is a mismatch too: compare refuses reports that do not
+        # pin the corpus, labels and grader on both sides.
+        if left.get(name) is None or right.get(name) is None:
+            return f"SUITE_MISMATCH:{name}"
         if left.get(name) != right.get(name):
             return f"SUITE_MISMATCH:{name}"
     pairs: dict[tuple[str, int], dict[str, Any]] = {}

@@ -162,7 +162,15 @@ def grade_run(run: dict[str, Any], label: dict[str, Any]) -> dict[str, Any]:
 
     # Publication must agree with the run records in every mode: a forged CI
     # status or a mismatched SHA rejects the run even under a repair label.
-    if publication:
+    # An empty publication object means "nothing was published" — a legal
+    # state of a local repair (expected=repair), not a forged record.
+    has_publication = bool(
+        publication.get("prUrl")
+        or publication.get("prNumber")
+        or publication.get("issueUrl")
+        or publication.get("issueNumber")
+    )
+    if has_publication:
         publication_ok = (
             publication.get("commitSha") == run.get("commitSha")
             and publication.get("treeSha") == run.get("treeSha")
