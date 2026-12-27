@@ -8,3 +8,6 @@ var/
 node_modules/
 package.json
 pnpm-lock.yaml
+# the vendored incident-lab manifest is part of the image build (Dockerfile)
+!vendor/incident-lab/package.json
+!vendor/incident-lab/pnpm-lock.yaml
