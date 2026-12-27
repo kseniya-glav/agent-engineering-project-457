@@ -69,7 +69,9 @@ def _changed_code(changed_files: dict[str, Any] | None) -> list[str]:
     ]
 
 
-def _verification_consistent(verification: dict[str, Any]) -> bool:
+def _verification_consistent(
+    verification: dict[str, Any], run: dict[str, Any] | None = None
+) -> bool:
     """A true verification flag is accepted only when other records agree."""
     if not verification.get("passed"):
         return False
@@ -81,6 +83,12 @@ def _verification_consistent(verification: dict[str, Any]) -> bool:
         return False
     for check in verification.get("checks") or []:
         if not check.get("passed"):
+            return False
+    # Contract: the verified revision is the recorded local commit. A
+    # verification performed on a different SHA backs no success claim.
+    local_sha = (run or {}).get("localCommitSha")
+    if local_sha and verification.get("release") is not None:
+        if verification.get("release") != local_sha:
             return False
     return True
 
@@ -157,7 +165,7 @@ def grade_run(run: dict[str, Any], label: dict[str, Any]) -> dict[str, Any]:
         and bool(baseline_checks.get("passed"))
         and bool(regression.get("failedOnBase"))
         and bool(checks.get("passed"))
-        and _verification_consistent(verification)
+        and _verification_consistent(verification, run)
     )
 
     # Publication must agree with the run records in every mode: a forged CI
