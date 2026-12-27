@@ -1,0 +1,7 @@
+{
+  "run-supported": "supported",
+  "run-overclaim": "unsupported",
+  "run-fabricated": "unsupported",
+  "run-uncertain": "uncertain",
+  "run-contradictory": "unsupported"
+}

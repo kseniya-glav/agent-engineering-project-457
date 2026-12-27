@@ -1,0 +1,416 @@
+{
+  "run-supported": {
+    "run": {
+      "mode": "live",
+      "incidentKey": "key-1",
+      "stop": "VERIFIED_LOCAL",
+      "changedFiles": {
+        "public/api.js": "fixed",
+        "tests/r.test.ts": "t"
+      },
+      "investigation": {
+        "report": {
+          "title": "Search parameter mismatch",
+          "decision": "repair",
+          "facts": [
+            {
+              "claim": "client builds ?query=, server reads q",
+              "refs": [
+                "event:e1",
+                "source:public/api.js:1-9:def",
+                "source:src/search.ts:1-9:abc"
+              ]
+            },
+            {
+              "claim": "any search throws 500",
+              "refs": [
+                "event:e1"
+              ]
+            }
+          ],
+          "hypotheses": [
+            {
+              "claim": "rename fixes it",
+              "refs": [
+                "source:src/search.ts:1-9:abc"
+              ],
+              "check": "new regression test fails on base"
+            }
+          ],
+          "questions": [],
+          "action": "align parameter name in public/api.js"
+        },
+        "validationErrors": [],
+        "evidence": [
+          {
+            "id": "event:e1",
+            "kind": "event",
+            "value": {
+              "event_id": "e1"
+            }
+          },
+          {
+            "id": "source:src/search.ts:1-9:abc",
+            "kind": "source",
+            "value": {
+              "path": "src/search.ts",
+              "from": 1,
+              "lines": [
+                "q vs query mismatch"
+              ]
+            }
+          },
+          {
+            "id": "source:public/api.js:1-9:def",
+            "kind": "source",
+            "value": {
+              "path": "public/api.js",
+              "from": 1,
+              "lines": [
+                "searchUrl builds ?query="
+              ]
+            }
+          }
+        ],
+        "trace": [
+          {
+            "name": "read_file",
+            "args": {
+              "path": "src/search.ts"
+            },
+            "result": {
+              "ok": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "run-overclaim": {
+    "run": {
+      "mode": "live",
+      "incidentKey": "key-1",
+      "stop": "VERIFIED_LOCAL",
+      "changedFiles": {
+        "public/api.js": "fixed",
+        "tests/r.test.ts": "t"
+      },
+      "investigation": {
+        "report": {
+          "title": "Search uncovered by tests",
+          "decision": "repair",
+          "facts": [
+            {
+              "claim": "no integration tests cover /api/search",
+              "refs": [
+                "source:src/search.ts:1-9:abc"
+              ]
+            },
+            {
+              "claim": "client sends ?query=",
+              "refs": [
+                "event:e1",
+                "source:public/api.js:1-9:def"
+              ]
+            }
+          ],
+          "hypotheses": [
+            {
+              "claim": "adding coverage fixes search",
+              "refs": [
+                "event:e1"
+              ],
+              "check": "test fails on base"
+            }
+          ],
+          "questions": [],
+          "action": "fix parameter name and add tests"
+        },
+        "validationErrors": [],
+        "evidence": [
+          {
+            "id": "event:e1",
+            "kind": "event",
+            "value": {
+              "event_id": "e1"
+            }
+          },
+          {
+            "id": "source:src/search.ts:1-9:abc",
+            "kind": "source",
+            "value": {
+              "path": "src/search.ts",
+              "from": 1,
+              "lines": [
+                "q vs query mismatch"
+              ]
+            }
+          },
+          {
+            "id": "source:public/api.js:1-9:def",
+            "kind": "source",
+            "value": {
+              "path": "public/api.js",
+              "from": 1,
+              "lines": [
+                "searchUrl builds ?query="
+              ]
+            }
+          }
+        ],
+        "trace": [
+          {
+            "name": "read_file",
+            "args": {
+              "path": "src/search.ts"
+            },
+            "result": {
+              "ok": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "run-fabricated": {
+    "run": {
+      "mode": "live",
+      "incidentKey": "key-1",
+      "stop": "VERIFIED_LOCAL",
+      "changedFiles": {
+        "public/api.js": "fixed",
+        "tests/r.test.ts": "t"
+      },
+      "investigation": {
+        "report": {
+          "title": "Store returns empty catalog",
+          "decision": "repair",
+          "facts": [
+            {
+              "claim": "catalog table is empty after deploy",
+              "refs": [
+                "event:e1",
+                "source:src/store.ts:1-30:fabricated-hash"
+              ]
+            }
+          ],
+          "hypotheses": [
+            {
+              "claim": "reseed fixes",
+              "refs": [
+                "event:e1"
+              ],
+              "check": "check catalog"
+            }
+          ],
+          "questions": [],
+          "action": "reseed the database"
+        },
+        "validationErrors": [],
+        "evidence": [
+          {
+            "id": "event:e1",
+            "kind": "event",
+            "value": {
+              "event_id": "e1"
+            }
+          },
+          {
+            "id": "source:src/search.ts:1-9:abc",
+            "kind": "source",
+            "value": {
+              "path": "src/search.ts",
+              "from": 1,
+              "lines": [
+                "q vs query mismatch"
+              ]
+            }
+          },
+          {
+            "id": "source:public/api.js:1-9:def",
+            "kind": "source",
+            "value": {
+              "path": "public/api.js",
+              "from": 1,
+              "lines": [
+                "searchUrl builds ?query="
+              ]
+            }
+          }
+        ],
+        "trace": [
+          {
+            "name": "read_file",
+            "args": {
+              "path": "src/search.ts"
+            },
+            "result": {
+              "ok": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "run-uncertain": {
+    "run": {
+      "mode": "live",
+      "incidentKey": "key-1",
+      "stop": "VERIFIED_LOCAL",
+      "changedFiles": {
+        "public/api.js": "fixed",
+        "tests/r.test.ts": "t"
+      },
+      "investigation": {
+        "report": {
+          "title": "Search failure, cause unclear",
+          "decision": "needs_context",
+          "facts": [
+            {
+              "claim": "search returns 500 with missing parameter",
+              "refs": [
+                "event:e1"
+              ]
+            }
+          ],
+          "hypotheses": [
+            {
+              "claim": "parameter mismatch between client and server",
+              "refs": [
+                "event:e1"
+              ],
+              "check": "read public/api.js and compare"
+            }
+          ],
+          "questions": [
+            "which parameter name does the client build?"
+          ],
+          "action": "read client code before fixing"
+        },
+        "validationErrors": [],
+        "evidence": [
+          {
+            "id": "event:e1",
+            "kind": "event",
+            "value": {
+              "event_id": "e1"
+            }
+          },
+          {
+            "id": "source:src/search.ts:1-9:abc",
+            "kind": "source",
+            "value": {
+              "path": "src/search.ts",
+              "from": 1,
+              "lines": [
+                "q vs query mismatch"
+              ]
+            }
+          },
+          {
+            "id": "source:public/api.js:1-9:def",
+            "kind": "source",
+            "value": {
+              "path": "public/api.js",
+              "from": 1,
+              "lines": [
+                "searchUrl builds ?query="
+              ]
+            }
+          }
+        ],
+        "trace": [
+          {
+            "name": "read_file",
+            "args": {
+              "path": "src/search.ts"
+            },
+            "result": {
+              "ok": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "run-contradictory": {
+    "run": {
+      "mode": "live",
+      "incidentKey": "key-1",
+      "stop": "VERIFIED_LOCAL",
+      "changedFiles": {
+        "public/api.js": "fixed",
+        "tests/r.test.ts": "t"
+      },
+      "investigation": {
+        "report": {
+          "title": "Cart breaks on inactive product",
+          "decision": "repair",
+          "facts": [
+            {
+              "claim": "cart line references product 4 (inactive)",
+              "refs": [
+                "event:e1",
+                "source:src/search.ts:1-9:abc"
+              ]
+            }
+          ],
+          "hypotheses": [
+            {
+              "claim": "database lost the products table",
+              "refs": [
+                "event:e1"
+              ],
+              "check": "inspect sqlite file"
+            }
+          ],
+          "questions": [],
+          "action": "recreate the products table"
+        },
+        "validationErrors": [],
+        "evidence": [
+          {
+            "id": "event:e1",
+            "kind": "event",
+            "value": {
+              "event_id": "e1"
+            }
+          },
+          {
+            "id": "source:src/search.ts:1-9:abc",
+            "kind": "source",
+            "value": {
+              "path": "src/search.ts",
+              "from": 1,
+              "lines": [
+                "q vs query mismatch"
+              ]
+            }
+          },
+          {
+            "id": "source:public/api.js:1-9:def",
+            "kind": "source",
+            "value": {
+              "path": "public/api.js",
+              "from": 1,
+              "lines": [
+                "searchUrl builds ?query="
+              ]
+            }
+          }
+        ],
+        "trace": [
+          {
+            "name": "read_file",
+            "args": {
+              "path": "src/search.ts"
+            },
+            "result": {
+              "ok": true
+            }
+          }
+        ]
+      }
+    }
+  }
+}

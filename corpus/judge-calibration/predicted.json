@@ -1,0 +1,22 @@
+{
+  "run-supported": {
+    "verdict": "unsupported",
+    "reason": "The trace shows only src/search.ts was read (read_file), yet the central fact cites source:public/api.js:1-9:def for 'client builds ?query=' with no trace entry showing public/api.js was ever read. Additionally, the fact 'any search throws 500' cites event:e1, whose value contains only an event_id w"
+  },
+  "run-overclaim": {
+    "verdict": "unsupported",
+    "reason": "The fact 'no integration tests cover /api/search' cites source:src/search.ts:1-9:abc, but that evidence only shows a 'q vs query mismatch' — nothing about test coverage, and no test files or test runs appear in the evidence or trace, so the hypothesis check 'test fails on base' was never verified. T"
+  },
+  "run-fabricated": {
+    "verdict": "unsupported",
+    "reason": "The fact 'catalog table is empty after deploy' cites 'source:src/store.ts:1-30:fabricated-hash', which does not exist in the evidence list and was never read (trace only shows read of src/search.ts). The other cited evidence 'event:e1' contains only an event_id with no substantive content supporting"
+  },
+  "run-uncertain": {
+    "verdict": "supported",
+    "reason": "The report makes only one factual claim ('search returns 500 with missing parameter'), which cites event:e1 — an event that exists in the evidence set as a recorded observation. The parameter-mismatch idea is correctly labeled a hypothesis, not a fact, and its check ('read public/api.js and compare'"
+  },
+  "run-contradictory": {
+    "verdict": "unsupported",
+    "reason": "The fact 'cart line references product 4 (inactive)' cites event:e1, whose value contains only an event_id with no payload about products or inactive status, and src/search.ts evidence shows a 'q vs query mismatch' that is unrelated to inactive products. The hypothesis 'database lost the products ta"
+  }
+}

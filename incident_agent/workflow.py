@@ -27,9 +27,21 @@ def resolve_model(model_config: ModelConfig):
     from agents import OpenAIChatCompletionsModel, OpenAIResponsesModel
     from openai import AsyncOpenAI
 
+    http_client = None
+    if os.environ.get("MODEL_TLS_INSECURE"):
+        # Internal gateways behind a corporate CA whose Basic Constraints flag
+        # is not critical are rejected by Python 3.13+ SSL; opt in explicitly.
+        import ssl
+
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        http_client = httpx.AsyncClient(verify=ctx)
+
     client = AsyncOpenAI(
         api_key=os.environ.get("MODEL_API_KEY") or os.environ.get("OPENAI_API_KEY", ""),
         base_url=model_config.baseUrl or os.environ.get("MODEL_BASE_URL"),
+        http_client=http_client,
     )
     cls = (
         OpenAIChatCompletionsModel
